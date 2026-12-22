@@ -1,0 +1,262 @@
+@baseUrl = http://localhost:3000
+
+### 1. Create film
+# @name createFilm
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "Interstellar",
+  "durationMinutes": 169,
+  "releaseYear": 2014
+}
+
+### 2. List films
+GET {{baseUrl}}/films
+
+### 3. Get film by id
+GET {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+
+### 4. Update film
+PATCH {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Interstellar (Updated)"
+}
+
+### 5. Invalid film (400)
+POST {{baseUrl}}/films
+Content-Type: application/json
+
+{
+  "title": "",
+  "durationMinutes": -5,
+  "releaseYear": "not-a-year",
+  "extraField": true
+}
+
+### 6. Get missing film (404)
+GET {{baseUrl}}/films/00000000-0000-4000-8000-000000000000
+
+### 7. Create hall
+# @name createHall
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Blue Hall",
+  "rows": 3,
+  "seatsPerRow": 5
+}
+
+### 8. List halls
+GET {{baseUrl}}/halls
+
+### 9. Get hall and generated seats
+GET {{baseUrl}}/halls/{{createHall.response.body.$.id}}
+
+### 10. Duplicate hall name (409)
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Blue Hall",
+  "rows": 2,
+  "seatsPerRow": 4
+}
+
+### 11. Invalid hall (400)
+POST {{baseUrl}}/halls
+Content-Type: application/json
+
+{
+  "name": "Invalid Hall",
+  "rows": 0,
+  "seatsPerRow": 2
+}
+
+### 12. Missing hall (404)
+GET {{baseUrl}}/halls/00000000-0000-4000-8000-000000000000
+
+### 13. Create showing
+# @name createShowing
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2030-06-15T18:30:00.000Z",
+  "price": 12500
+}
+
+### 14. List showings
+GET {{baseUrl}}/showings
+
+### 15. Filter showings by film
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}
+
+### 16. Filter showings by date
+GET {{baseUrl}}/showings?date=2030-06-15
+
+### 17. Filter showings by film and date
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}&date=2030-06-15
+
+### 18. Invalid date query (400)
+GET {{baseUrl}}/showings?date=15-06-2030
+
+### 19. Invalid showing (400: missing film)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "00000000-0000-4000-8000-000000000000",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2030-06-15T18:30:00.000Z",
+  "price": 12500
+}
+
+### 20. Invalid showing (400: past date)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2000-01-01T10:00:00.000Z",
+  "price": 12500
+}
+
+### 21. Invalid showing (400: price)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2030-06-15T18:30:00.000Z",
+  "price": 0
+}
+
+### 22. Get showing
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}
+
+### 23. Get seats before booking
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### 24. Create booking
+# @name createBooking
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 },
+    { "row": 1, "seat": 2 }
+  ]
+}
+
+### 25. List all bookings
+GET {{baseUrl}}/bookings
+
+### 26. List bookings for showing
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+
+### 27. Seats after booking
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### 28. Duplicate seat in one request (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 2, "seat": 2 },
+    { "row": 2, "seat": 2 }
+  ]
+}
+
+### 29. Seat outside hall (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 99, "seat": 1 }]
+}
+
+### 30. Already booked seat (409)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [
+    { "row": 1, "seat": 3 },
+    { "row": 1, "seat": 1 }
+  ]
+}
+
+### 31. Empty seats (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": []
+}
+
+### 32. Missing showing (404)
+GET {{baseUrl}}/showings/00000000-0000-4000-8000-000000000000/seats
+
+### 33. Cancel booking
+DELETE {{baseUrl}}/bookings/{{createBooking.response.body.$.id}}
+
+### 34. Verify seats are free after cancellation
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### 35. Delete showing's film (409 dependency)
+DELETE {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+
+### 36. Delete showing's hall (409 dependency)
+DELETE {{baseUrl}}/halls/{{createHall.response.body.$.id}}
+
+### 37. Delete missing booking (404)
+DELETE {{baseUrl}}/bookings/00000000-0000-4000-8000-000000000000
+
+### 38. Delete missing showing (404)
+GET {{baseUrl}}/showings/00000000-0000-4000-8000-000000000000
+
+### 39. Delete missing film (404)
+DELETE {{baseUrl}}/films/00000000-0000-4000-8000-000000000000
+
+### 40. Delete missing hall (404)
+DELETE {{baseUrl}}/halls/00000000-0000-4000-8000-000000000000
+
+### 41. Invalid showing (400: missing hall)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "00000000-0000-4000-8000-000000000000",
+  "startsAt": "2030-06-15T18:30:00.000Z",
+  "price": 12500
+}
+
+### 42. Invalid showing (400: malformed ISO date)
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "not-a-date",
+  "price": 12500
+}
+
+### 43. Invalid booking seat shape (400)
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: application/json
+
+{
+  "seats": [{ "row": 1 }]
+}
